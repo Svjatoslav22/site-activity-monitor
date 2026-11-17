@@ -13,6 +13,7 @@ import { TelegramService } from '../telegram/telegram.service';
 @Injectable()
 export class SchedulerService implements OnModuleInit, OnModuleDestroy {
   private intervals = new Map<string, NodeJS.Timeout>();
+  private running = new Set<string>();
   private readonly logger = new Logger(SchedulerService.name);
 
   constructor(
@@ -58,6 +59,21 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async runCheckForMonitor(monitorId: string, force = false) {
+    // Не запускаємо нову перевірку, поки попередня ще виконується
+    if (this.running.has(monitorId)) return;
+    this.running.add(monitorId);
+
+    try {
+      return await this.performCheck(monitorId, force);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Помилка перевірки монітора ${monitorId}: ${message}`);
+    } finally {
+      this.running.delete(monitorId);
+    }
+  }
+
+  private async performCheck(monitorId: string, force: boolean) {
     const monitor = await this.monitorModel.findById(monitorId);
     if (!monitor) return;
     if (!monitor.isActive && !force) return;
