@@ -34,7 +34,7 @@ export class MonitorsService {
       { _id: id, userId },
       dto,
       {
-      new: true,
+        new: true,
       },
     );
 

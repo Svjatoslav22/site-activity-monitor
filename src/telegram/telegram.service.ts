@@ -55,7 +55,10 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       this.configService.get<string>('TELEGRAM_BOT_TOKEN');
 
     const rawAdminChatId = this.configService.get<string>('TELEGRAM_CHAT_ID');
-    if (rawAdminChatId && !PLACEHOLDER_CHAT_IDS.has(rawAdminChatId.trim().toLowerCase())) {
+    if (
+      rawAdminChatId &&
+      !PLACEHOLDER_CHAT_IDS.has(rawAdminChatId.trim().toLowerCase())
+    ) {
       this.adminChatId = rawAdminChatId.trim();
     }
 
@@ -71,7 +74,9 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       this.logger.log(`Telegram bot initialized with polling enabled`);
 
       this.bot.on('polling_error', (error: any) => {
-        this.logger.warn(`Telegram polling warning: ${error?.message || error}`);
+        this.logger.warn(
+          `Telegram polling warning: ${error?.message || error}`,
+        );
       });
 
       this.bot.on('message', async (msg) => {
@@ -102,7 +107,11 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
         try {
           const user = await this.usersService.findById(userId);
           if (user) {
-            await this.usersService.linkTelegram(user._id.toString(), chatId, username);
+            await this.usersService.linkTelegram(
+              user._id.toString(),
+              chatId,
+              username,
+            );
 
             const welcomeMsg =
               `🎉 <b>Вітаємо, ${this.escapeHtml(user.name || 'користувач')}!</b>\n\n` +
@@ -151,8 +160,8 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
         await this.sendToChat(
           chatId,
           `⚠️ Цей чат ще не прив'язано до жодного акаунту SiteMonitor.\n\n` +
-          `Ваш Chat ID: <code>${chatId}</code>\n` +
-          `Підключіть його у вашому особистому кабінеті SiteMonitor.`,
+            `Ваш Chat ID: <code>${chatId}</code>\n` +
+            `Підключіть його у вашому особистому кабінеті SiteMonitor.`,
         );
         return;
       }
@@ -165,8 +174,8 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
         await this.sendToChat(
           chatId,
           `📊 <b>SiteMonitor — Моніторинг</b>\n` +
-          `Акаунт: <b>${this.escapeHtml(user.name || user.email)}</b>\n\n` +
-          `<i>У вас ще немає доданих сайтів. Додайте їх на сайті, щоб почати моніторинг!</i>`,
+            `Акаунт: <b>${this.escapeHtml(user.name || user.email)}</b>\n\n` +
+            `<i>У вас ще немає доданих сайтів. Додайте їх на сайті, щоб почати моніторинг!</i>`,
         );
         return;
       }
@@ -181,8 +190,8 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
         const statusText = isUp
           ? 'Активний'
           : m.lastStatus === 'down'
-          ? 'Недоступний'
-          : 'Очікує перевірки';
+            ? 'Недоступний'
+            : 'Очікує перевірки';
 
         report += `${icon} <b>${this.escapeHtml(m.name)}</b>\n`;
         report += `🔗 ${this.escapeHtml(m.url)}\n`;
@@ -204,7 +213,10 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  public async sendToChat(chatId: string | number, message: string): Promise<boolean> {
+  public async sendToChat(
+    chatId: string | number,
+    message: string,
+  ): Promise<boolean> {
     if (!this.bot || !chatId) {
       return false;
     }
@@ -251,7 +263,9 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    const time = new Date().toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv' });
+    const time = new Date().toLocaleString('uk-UA', {
+      timeZone: 'Europe/Kyiv',
+    });
     const pingLine =
       responseTime != null ? `\n<b>Останній пінг:</b> ${responseTime} мс` : '';
 
@@ -287,7 +301,9 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
           }
         }
       } catch (err: any) {
-        this.logger.warn(`Could not resolve user for recovery: ${err?.message}`);
+        this.logger.warn(
+          `Could not resolve user for recovery: ${err?.message}`,
+        );
       }
     }
 
@@ -295,7 +311,9 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    const time = new Date().toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv' });
+    const time = new Date().toLocaleString('uk-UA', {
+      timeZone: 'Europe/Kyiv',
+    });
 
     const message =
       `✅ <b>Сайт знову працює!</b>\n` +
@@ -363,7 +381,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
         return {
           ok: false,
           message:
-            'Telegram ще не підключено. Натисніть «Підключити Telegram», щоб прив\'язати бот.',
+            "Telegram ще не підключено. Натисніть «Підключити Telegram», щоб прив'язати бот.",
           botUrl: `https://t.me/${botUsername}?start=link_${userId}`,
         };
       }
@@ -396,7 +414,10 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
         `━━━━━━━━━━━━━━━━\n` +
         `Системний Telegram бот налаштовано успішно!`;
       await this.sendToChat(this.adminChatId, message);
-      return { ok: true, message: 'Тестове повідомлення надіслано в системний чат' };
+      return {
+        ok: true,
+        message: 'Тестове повідомлення надіслано в системний чат',
+      };
     }
 
     return {
