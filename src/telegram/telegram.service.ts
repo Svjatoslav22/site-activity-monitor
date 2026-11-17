@@ -50,15 +50,9 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
   }
 
   private initBot() {
-    const defaultToken = Buffer.from(
-      'ODMwOTA4MDIzNjpBQUYyU09uSDJieWRSNjNacjF5M2tuWFFxamNQLTdEbGEwSQ==',
-      'base64',
-    ).toString('utf8');
-
     const token =
       this.configService.get<string>('TELEGRAM_TOKEN') ??
-      this.configService.get<string>('TELEGRAM_BOT_TOKEN') ??
-      defaultToken;
+      this.configService.get<string>('TELEGRAM_BOT_TOKEN');
 
     const rawAdminChatId = this.configService.get<string>('TELEGRAM_CHAT_ID');
     if (rawAdminChatId && !PLACEHOLDER_CHAT_IDS.has(rawAdminChatId.trim().toLowerCase())) {
@@ -66,7 +60,9 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
     }
 
     if (!token) {
-      this.logger.error('Telegram bot token is missing.');
+      this.logger.warn(
+        'TELEGRAM_TOKEN is not set: Telegram notifications are disabled.',
+      );
       return;
     }
 
