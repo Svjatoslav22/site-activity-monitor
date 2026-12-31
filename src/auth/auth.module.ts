@@ -16,13 +16,22 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret:
-          config.get<string>('JWT_SECRET') ||
-          process.env.JWT_SECRET ||
-          'site-monitor-super-secret-key-2024',
-        signOptions: { expiresIn: '30d' },
-      }),
+      useFactory: (config: ConfigService) => {
+        const secret =
+          config.get<string>('JWT_SECRET')?.trim() ||
+          process.env.JWT_SECRET?.trim();
+
+        if (!secret) {
+          throw new Error(
+            'JWT_SECRET не задано. Вкажіть змінну оточення JWT_SECRET перед запуском сервера.',
+          );
+        }
+
+        return {
+          secret,
+          signOptions: { expiresIn: '30d' },
+        };
+      },
     }),
   ],
   providers: [AuthService, JwtStrategy, JwtAuthGuard],

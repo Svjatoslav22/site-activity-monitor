@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -23,7 +27,9 @@ export class AuthService {
 
     const existing = await this.usersService.findByEmail(email);
     if (existing) {
-      throw new BadRequestException('Користувач із такою електронною поштою вже зареєстрований');
+      throw new BadRequestException(
+        'Користувач із такою електронною поштою вже зареєстрований',
+      );
     }
 
     const hashed = await bcrypt.hash(dto.password, 10);
@@ -31,7 +37,7 @@ export class AuthService {
       email,
       password: hashed,
       name: dto.name?.trim() || 'Користувач',
-    } as any);
+    });
 
     const payload = { sub: user._id, email: user.email };
     return {
