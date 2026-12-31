@@ -3,7 +3,7 @@ import { join } from 'path';
 
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ConfigModule } from '@nestjs/config'; // 👈 Додали модуль для .env
+import { ConfigModule, ConfigService } from '@nestjs/config'; // 👈 Додали модуль для .env
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { MonitorsModule } from './monitors/monitors.module';
@@ -18,12 +18,18 @@ import { AiModule } from './ai/ai.module';
   imports: [
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'client'), // Вказуємо на папку public
-      exclude: ['/api/monitors/*path'],
+      exclude: ['/api/*path'],
     }),
     ConfigModule.forRoot({
       isGlobal: true, // 👈 Робимо модуль доступним глобально
     }),
-    MongooseModule.forRoot(process.env.DB_URL),
+    MongooseModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        uri: configService.getOrThrow<string>('DB_URL'),
+      }),
+    }),
 
     MonitorsModule,
 

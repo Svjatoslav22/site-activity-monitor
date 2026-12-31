@@ -1,21 +1,31 @@
-import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
+
+interface OpenRouterResponse {
+  choices?: Array<{
+    message?: {
+      content?: string;
+    };
+  }>;
+}
 
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
-  constructor(private config: ConfigService) { }
+  constructor(private config: ConfigService) {}
 
   async generate(prompt: string, systemInstruction?: string): Promise<string> {
-    const defaultKey = Buffer.from(
-      'c2stb3ItdjEtNmZkNmM5ODJjZmRmYzY0YTAyODMwZTg3MWEyOWNlNTAzYTMwZWJkZmFmMWY2NGE5NzZiYzM0NTg4MmRiYmE5Mw==',
-      'base64',
-    ).toString('utf8');
+    const apiKey = this.config.get<string>('OPENROUTER_API_KEY')?.trim();
+    if (!apiKey) {
+      this.logger.warn(
+        'OPENROUTER_API_KEY не налаштовано, повертаємо резервний звіт',
+      );
+      return this.generateFallbackReport(prompt);
+    }
 
-    const apiKey =
-      this.config.get<string>('OPENROUTER_API_KEY') || defaultKey;
-    const model = this.config.get('OPENROUTER_MODEL') || 'openai/gpt-4o-mini';
+    const model =
+      this.config.get<string>('OPENROUTER_MODEL') || 'openai/gpt-4o-mini';
 
     const languageGuard =
       'Відповідай лише українською мовою. Пиши коротко і структуровано. Не змішуй мови, не вставляй випадкові слова, латиницю, код або уламки інших мов.';
@@ -30,7 +40,7 @@ export class AiService {
     ];
 
     try {
-      const res = await axios.post(
+      const res = await axios.post<OpenRouterResponse>(
         'https://openrouter.ai/api/v1/chat/completions',
         {
           model,
@@ -54,20 +64,32 @@ export class AiService {
         return content;
       }
       return this.generateFallbackReport(prompt);
-    } catch (err: any) {
-      this.logger.error('AI generation upstream error, activating smart fallback', {
-        message: err?.message,
-        status: err?.response?.status,
-        responseData: err?.response?.data,
-      });
+    } catch (err: unknown) {
+      const details = axios.isAxiosError(err)
+        ? {
+            message: err.message,
+            status: err.response?.status,
+            responseData: err.response?.data as unknown,
+          }
+        : {
+            message:
+              err instanceof Error ? err.message : 'Невідома помилка запиту',
+          };
+      this.logger.error(
+        'AI generation upstream error, activating smart fallback',
+        details,
+      );
 
       return this.generateFallbackReport(prompt);
     }
   }
 
   private generateFallbackReport(prompt: string): string {
-    const isGlobal = prompt.includes('Дані моніторингу') || prompt.includes('звіт для керівництва');
-    const isDraft = prompt.includes('шаблон листа') || prompt.includes('поста для соцмереж');
+    const isGlobal =
+      prompt.includes('Дані моніторингу') ||
+      prompt.includes('звіт для керівництва');
+    const isDraft =
+      prompt.includes('шаблон листа') || prompt.includes('поста для соцмереж');
 
     if (isGlobal) {
       return (

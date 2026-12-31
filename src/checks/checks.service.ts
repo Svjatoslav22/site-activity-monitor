@@ -4,6 +4,12 @@ import { Model, Types } from 'mongoose';
 import axios from 'axios';
 import { Check, CheckDocument } from './schemas/check.schema';
 import { Monitor, MonitorDocument } from '../monitors/schemas/monitor.schema';
+import {
+  assertSafeResolvedHost,
+  normalizeAndValidateMonitorUrl,
+} from '../common/url-validator';
+
+const MAX_REDIRECTS = 5;
 
 @Injectable()
 export class ChecksService {
@@ -12,6 +18,40 @@ export class ChecksService {
     @InjectModel(Monitor.name) private monitorModel: Model<MonitorDocument>,
   ) {}
 
+  private async fetchWithSafeRedirects(initialUrl: string) {
+    let currentUrl = normalizeAndValidateMonitorUrl(initialUrl);
+
+    for (
+      let redirectCount = 0;
+      redirectCount <= MAX_REDIRECTS;
+      redirectCount++
+    ) {
+      const parsed = new URL(currentUrl);
+      await assertSafeResolvedHost(parsed.hostname);
+
+      const response = await axios.get(currentUrl, {
+        timeout: 10000,
+        maxRedirects: 0,
+        validateStatus: () => true,
+      });
+
+      const isRedirect = response.status >= 300 && response.status < 400;
+      const location = response.headers?.location as string | undefined;
+      if (!isRedirect || !location) {
+        return response;
+      }
+
+      if (redirectCount === MAX_REDIRECTS) {
+        throw new Error('Перевищено максимальну кількість перенаправлень');
+      }
+
+      const nextUrl = new URL(location, currentUrl).toString();
+      currentUrl = normalizeAndValidateMonitorUrl(nextUrl);
+    }
+
+    throw new Error('Перевищено максимальну кількість перенаправлень');
+  }
+
   async runCheck(monitor: MonitorDocument) {
     const start = Date.now();
     let status = 'down';
@@ -19,14 +59,7 @@ export class ChecksService {
     let errorMsg: string | null = null;
 
     try {
-      const targetUrl = /^https?:\/\//i.test(monitor.url)
-        ? monitor.url
-        : `https://${monitor.url}`;
-
-      const response = await axios.get(targetUrl, {
-        timeout: 10000,
-        validateStatus: () => true,
-      });
+      const response = await this.fetchWithSafeRedirects(monitor.url);
 
       statusCode = response.status;
       if (statusCode < 400) {
@@ -84,9 +117,7 @@ export class ChecksService {
           monitorId,
           status: 'up',
         }),
-        this.checkModel
-          .findOne({ monitorId })
-          .sort({ createdAt: -1 }),
+        this.checkModel.findOne({ monitorId }).sort({ createdAt: -1 }),
         this.checkModel.aggregate<{ avg: number }>([
           {
             $match: {

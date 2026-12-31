@@ -102,7 +102,7 @@ export class AppService {
       '    function toast(message) { toastEl.textContent = message; toastEl.classList.add("show"); clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2400); }',
       '    function esc(value) { return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("\'", "&#39;"); }',
       '    async function requestJson(url, options) { const response = await fetch(url, Object.assign({ headers: { "Content-Type": "application/json" } }, options || {})); if (!response.ok) { throw new Error(await response.text() || "Request failed"); } const contentType = response.headers.get("content-type") || ""; return contentType.indexOf("application/json") >= 0 ? response.json() : response.text(); }',
-      '    function badge(status) { var normalized = status || "unknown"; return \'<span class="badge \' + normalized + \'">\' + esc(String(normalized).toUpperCase()) + \'</span>\'; }',
+      "    function badge(status) { var normalized = status || \"unknown\"; return '<span class=\"badge ' + normalized + '\">' + esc(String(normalized).toUpperCase()) + '</span>'; }",
       '    function uptime(monitors) { if (!monitors.length) { return 0; } var total = monitors.reduce(function (sum, monitor) { return sum + Number(monitor.uptimePercent || 0); }, 0); return Math.round(total / monitors.length); }',
       '    function render(monitors) { totalCount.textContent = String(monitors.length); activeCount.textContent = String(monitors.filter(function (m) { return m.isActive; }).length); downCount.textContent = String(monitors.filter(function (m) { return (m.lastStatus || "unknown") === "down"; }).length); uptimeAvg.textContent = String(uptime(monitors)) + "%"; if (!monitors.length) { monitorList.innerHTML = \'<div class="item">No monitors yet. Use the form to create one.</div>\'; return; } monitorList.innerHTML = monitors.map(function (monitor) { var id = monitor._id || monitor.id; var lastChecked = monitor.lastCheckedAt ? new Date(monitor.lastCheckedAt).toLocaleString() : "Never"; return \'<div class="item"><div class="item-head"><div><strong>\' + esc(monitor.name) + \'</strong><p class="meta">\' + esc(monitor.url) + \'</p><p class="meta">Interval: \' + esc(monitor.interval) + \' min · Last checked: \' + esc(lastChecked) + \'</p></div>\' + badge(monitor.lastStatus) + \'</div><div class="row" style="margin-top:12px;"><button class="btn secondary" type="button" data-action="details" data-id="\' + esc(id) + \'">History & stats</button><button class="btn secondary" type="button" data-action="pause" data-id="\' + esc(id) + \'">Pause</button><button class="btn secondary" type="button" data-action="delete" data-id="\' + esc(id) + \'">Delete</button></div></div>\'; }).join(""); }',
       '    async function loadMonitors() { var monitors = await requestJson("/monitors"); state.monitors = Array.isArray(monitors) ? monitors : []; render(state.monitors); if (!state.selectedId && state.monitors[0]) { state.selectedId = state.monitors[0]._id || state.monitors[0].id; } }',
@@ -115,6 +115,6 @@ export class AppService {
       '  </script>',
       '</body>',
       '</html>',
-    ].join("\n");
+    ].join('\n');
   }
 }

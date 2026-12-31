@@ -15,7 +15,10 @@ export class UsersController {
   }
 
   @Patch()
-  updateProfile(@CurrentUser() user: { userId: string }, @Body() dto: UpdateProfileDto) {
+  updateProfile(
+    @CurrentUser() user: { userId: string },
+    @Body() dto: UpdateProfileDto,
+  ) {
     return this.usersService.updateProfile(user.userId, dto);
   }
 }

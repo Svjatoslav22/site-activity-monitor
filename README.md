@@ -33,21 +33,26 @@ git clone https://github.com/ТВІЙ-ЮЗЕРНЕЙМ/site-activity-monitor.git
 cd site-activity-monitor
 ```
 
-**2. Запуск Backend (NestJS)**
+**2. Запуск MongoDB (локально через Docker)**
 
 ```bash
-cd server
+docker compose up -d
+```
+
+**3. Запуск Backend (NestJS)**
+
+```bash
 npm install
-# Створіть файл .env у папці server та додайте MONGO_URI
+# Скопіюйте .env.example у .env та задайте DB_URL=mongodb://localhost:27017/site-monitor (або рядок підключення MongoDB Atlas)
 npm run start:dev
 ```
 
 Бекенд запуститься на порту `4000`.
 
-**3. Запуск Frontend (React/Vite)**
+**4. Запуск Frontend (React/Vite)**
 
 ```bash
-cd ../client
+cd client
 npm install
 npm run dev
 ```

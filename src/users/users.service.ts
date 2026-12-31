@@ -6,17 +6,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class UsersService {
-  constructor(
-    @InjectModel(User.name) private userModel: Model<UserDocument>,
-  ) {}
-
-  async getProfile(): Promise<UserDocument> {
-    let user = await this.userModel.findOne();
-    if (!user) {
-      user = await this.userModel.create({ name: 'Користувач' });
-    }
-    return user;
-  }
+  constructor(@InjectModel(User.name) private userModel: Model<UserDocument>) {}
 
   async findById(id: string): Promise<UserDocument | null> {
     return this.userModel.findById(id).exec();
@@ -26,7 +16,24 @@ export class UsersService {
     userId: string,
     dto: UpdateProfileDto,
   ): Promise<UserDocument | null> {
-    return this.userModel.findByIdAndUpdate(userId, dto, { new: true });
+    const updateData: Partial<
+      Pick<User, 'name' | 'notifyOnDown' | 'notifyOnRecovery'>
+    > = {};
+
+    if (typeof dto?.name === 'string') {
+      const trimmed = dto.name.trim();
+      if (trimmed) {
+        updateData.name = trimmed.slice(0, 120);
+      }
+    }
+    if (typeof dto?.notifyOnDown === 'boolean') {
+      updateData.notifyOnDown = dto.notifyOnDown;
+    }
+    if (typeof dto?.notifyOnRecovery === 'boolean') {
+      updateData.notifyOnRecovery = dto.notifyOnRecovery;
+    }
+
+    return this.userModel.findByIdAndUpdate(userId, updateData, { new: true });
   }
 
   async findByEmail(email: string): Promise<UserDocument | null> {
@@ -61,6 +68,6 @@ export class UsersService {
   }
 
   async createUser(data: Partial<User>): Promise<UserDocument> {
-    return this.userModel.create(data as any);
+    return this.userModel.create(data);
   }
 }

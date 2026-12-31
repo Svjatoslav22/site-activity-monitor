@@ -40,12 +40,22 @@ export class MonitorsController {
   }
 
   @Get(':id')
-  findOne(@CurrentUser() user: { userId: string }, @Param('id') id: string) {
-    return this.monitorsService.findOne(id, user.userId);
+  async findOne(
+    @CurrentUser() user: { userId: string },
+    @Param('id') id: string,
+  ) {
+    const monitor = await this.monitorsService.findOne(id, user.userId);
+    if (!monitor) {
+      throw new NotFoundException('Монітор не знайдено');
+    }
+    return monitor;
   }
 
   @Get(':id/history')
-  async history(@CurrentUser() user: { userId: string }, @Param('id') id: string) {
+  async history(
+    @CurrentUser() user: { userId: string },
+    @Param('id') id: string,
+  ) {
     const monitor = await this.monitorsService.findOne(id, user.userId);
     if (!monitor) {
       throw new NotFoundException('Монітор не знайдено');
@@ -54,7 +64,10 @@ export class MonitorsController {
   }
 
   @Get(':id/stats')
-  async stats(@CurrentUser() user: { userId: string }, @Param('id') id: string) {
+  async stats(
+    @CurrentUser() user: { userId: string },
+    @Param('id') id: string,
+  ) {
     const monitor = await this.monitorsService.findOne(id, user.userId);
     if (!monitor) {
       throw new NotFoundException('Монітор не знайдено');

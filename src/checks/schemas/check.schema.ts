@@ -5,7 +5,12 @@ export type CheckDocument = Check & Document;
 
 @Schema({ timestamps: true })
 export class Check {
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Monitor', required: true, index: true })
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    ref: 'Monitor',
+    required: true,
+    index: true,
+  })
   monitorId!: string;
 
   @Prop({ required: true, type: String })
