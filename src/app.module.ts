@@ -22,6 +22,20 @@ import { AiModule } from './ai/ai.module';
     }),
     ConfigModule.forRoot({
       isGlobal: true, // 👈 Робимо модуль доступним глобально
+      validate: (env: Record<string, unknown>) => {
+        const missing = ['DB_URL', 'JWT_SECRET'].filter((key) => {
+          const val = env[key];
+          return typeof val !== 'string' || val.trim().length === 0;
+        });
+
+        if (missing.length > 0) {
+          throw new Error(
+            `Відсутні обов'язкові змінні оточення: ${missing.join(', ')}. Задайте їх у .env (локально) або в Environment Variables (Render).`,
+          );
+        }
+
+        return env;
+      },
     }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
